@@ -1,4 +1,5 @@
 
+@import '@fontsource-variable/inter';
 @import 'tailwindcss';
 
 /*
@@ -94,12 +95,13 @@
     | Typography
     |--------------------------------------------------------------------------
     |
-    | Inter will be installed locally in the next milestone.
+    | Inter Variable is self-hosted through Fontsource and bundled by Vite.
+    | Unicode ranges allow browsers to load the required font subsets.
     | System fonts are used as fallbacks.
     |
     */
 
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif,
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
