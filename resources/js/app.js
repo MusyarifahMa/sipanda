@@ -1,14 +1,11 @@
-
 import './bootstrap';
 import { initializeIcons } from './icons';
+import './ui-interactions';
 
 /*
 |--------------------------------------------------------------------------
 | SIPANDA Application Initialization
 |--------------------------------------------------------------------------
-|
-| Initialize shared frontend functionality after the DOM is ready.
-|
 */
 
 function initializeApplication() {

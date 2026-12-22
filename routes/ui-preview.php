@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Route;
+
+if (app()->environment('local')) {
+    Route::get('/ui-preview', function () {
+        // Defense in depth if a route cache generated locally is reused.
+        abort_unless(app()->environment('local'), 404);
+
+        $rows = collect([
+            ['name' => 'Contoh dokumen A', 'category' => 'Operasional', 'label' => 'Contoh sukses', 'tone' => 'success'],
+            ['name' => 'Contoh dokumen B', 'category' => 'Administrasi', 'label' => 'Contoh peringatan', 'tone' => 'warning'],
+            ['name' => 'Contoh dokumen C', 'category' => 'Keuangan', 'label' => 'Contoh informasi', 'tone' => 'info'],
+            ['name' => 'Contoh dokumen D', 'category' => 'Operasional', 'label' => 'Contoh kesalahan', 'tone' => 'danger'],
+        ]);
+        $perPage = 3;
+        $page = max(1, LengthAwarePaginator::resolveCurrentPage());
+        $paginator = new LengthAwarePaginator(
+            $rows->forPage($page, $perPage)->values(),
+            $rows->count(),
+            $perPage,
+            $page,
+            ['path' => url('/ui-preview')]
+        );
+
+        return view('ui-preview', compact('paginator'));
+    })->name('ui-preview');
+}
