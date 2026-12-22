@@ -162,3 +162,145 @@
 
     --container-auth-card: 28rem;
 }
+
+/*
+|--------------------------------------------------------------------------
+| SIPANDA Global Base Styles
+|--------------------------------------------------------------------------
+|
+| Establish consistent typography, application colors,
+| accessibility behavior, and native form element defaults.
+|
+*/
+
+@layer base {
+    /*
+    |--------------------------------------------------------------------------
+    | Document Defaults
+    |--------------------------------------------------------------------------
+    */
+
+    html {
+        @apply font-sans;
+
+        color-scheme: light;
+    }
+
+    body {
+        @apply min-h-dvh bg-background text-body font-normal text-text-primary antialiased;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Heading Defaults
+    |--------------------------------------------------------------------------
+    */
+
+    h1 {
+        @apply text-page-heading font-semibold;
+    }
+
+    h2 {
+        @apply text-section-heading font-semibold;
+    }
+
+    h3,
+    h4,
+    h5,
+    h6 {
+        @apply text-card-heading font-semibold;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Form Element Defaults
+    |--------------------------------------------------------------------------
+    */
+
+    button,
+    input,
+    select,
+    textarea {
+        font: inherit;
+        color: inherit;
+    }
+
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    select:not(:disabled),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+        cursor: not-allowed;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        @apply text-text-muted;
+
+        opacity: 1;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        @apply accent-primary;
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Keyboard Accessibility
+    |--------------------------------------------------------------------------
+    */
+
+    :focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Text Selection
+    |--------------------------------------------------------------------------
+    */
+
+    ::selection {
+        @apply bg-primary-light text-primary;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Icon Defaults
+    |--------------------------------------------------------------------------
+    */
+
+    svg.lucide {
+        flex-shrink: 0;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reduced Motion Accessibility
+    |--------------------------------------------------------------------------
+    */
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            scroll-behavior: auto !important;
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
