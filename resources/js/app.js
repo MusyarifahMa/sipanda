@@ -1,6 +1,7 @@
 import './bootstrap';
 import { initializeIcons } from './icons';
 import './ui-interactions';
+import './navigation';
 
 /*
 |--------------------------------------------------------------------------

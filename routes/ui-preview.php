@@ -1,6 +1,6 @@
-
 <?php
 
+use App\Support\NavigationPreview;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Route;
 
@@ -69,9 +69,31 @@ if (app()->environment('local')) {
     })->name('ui-preview.guest');
 
     Route::get('/ui-preview/app', function () {
-    abort_unless(app()->environment('local'), 404);
+        abort_unless(app()->environment('local'), 404);
 
-    return view('app-preview');
+        return view('app-preview');
     })->name('ui-preview.app');
 
+    Route::get('/ui-preview/navigation/{role}/{section?}', function (string $role, string $section = 'dashboard') {
+        abort_unless(app()->environment('local'), 404);
+
+        $navigation = NavigationPreview::make($role, $section);
+
+        return view('app-preview', compact('navigation'));
+    })->whereIn('role', NavigationPreview::ROLES)
+        ->name('ui-preview.navigation');
+
+    Route::get('/ui-preview/login', function () {
+        abort_unless(app()->environment('local'), 404);
+
+        // Show validation styling without processing submitted credentials.
+        $validation = request()->query('state') === 'validation'
+            ? [
+                'identity' => ['Email perusahaan atau NIK wajib diisi.'],
+                'password' => ['Kata sandi wajib diisi.'],
+            ]
+            : [];
+
+        return view('auth.login', compact('validation'));
+    })->name('ui-preview.login');
 }

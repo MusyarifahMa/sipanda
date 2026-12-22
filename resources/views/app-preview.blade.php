@@ -1,119 +1,85 @@
-
 @extends('layouts.app')
+
+@php
+    $navigation = $navigation ?? \App\Support\NavigationPreview::make();
+@endphp
 
 @section('title', 'Application Layout Preview')
 
 @section('topbar')
-
-    <div class="flex h-full items-center">
-
-        <div class="flex shrink-0 items-center gap-3 px-4 lg:w-sidebar-width">
-
-            <div class="flex size-9 items-center justify-center rounded-control bg-primary">
-                <x-ui.icon
-                    name="shield-check"
-                    class="text-white"
-                />
-            </div>
-
-            <div>
-                <p class="font-semibold text-text-primary">
-                    e-Approval
-                </p>
-
-                <p class="text-caption text-text-secondary">
-                    Datel Cilacap
-                </p>
-            </div>
-
-        </div>
-
-        <div class="ml-auto px-4 text-caption text-text-secondary">
-            Application Layout Preview
-        </div>
-
-    </div>
-
+    <x-navigation.topbar
+        :name="$navigation['name']"
+        :role-label="$navigation['roleLabel']"
+        :search-placeholder="$navigation['searchPlaceholder']"
+        :notification-url="$navigation['notification']['href']"
+        :notification-count="$navigation['notification']['count']"
+        :account-url="$navigation['accountUrl']"
+        :account-active="$navigation['section'] === 'account'"
+        :mobile-drawer="true"
+    />
 @endsection
 
 @section('sidebar')
+    <x-navigation.sidebar
+        :name="$navigation['name']"
+        :role-label="$navigation['roleLabel']"
+        :items="$navigation['items']"
+        :notification="$navigation['notification']"
+    />
+@endsection
 
-    <div class="space-y-4 p-4">
-
-        <p class="text-caption font-semibold text-text-secondary">
-            MENU SIPANDA
-        </p>
-
-        <div class="flex items-center gap-3 rounded-control bg-primary px-3 py-2 text-white">
-
-            <x-ui.icon name="layout-dashboard" />
-
-            <span class="font-medium">Dashboard</span>
-
-        </div>
-
-        <div class="flex items-center gap-3 px-3 py-2 text-text-secondary">
-
-            <x-ui.icon name="file-text" />
-
-            <span>Dokumen</span>
-
-        </div>
-
+@section('mobile-sidebar')
+    <div class="px-3 pt-3 lg:hidden">
+        <x-navigation.search
+            id="mobile-application-search"
+            :placeholder="$navigation['searchPlaceholder']"
+        />
     </div>
-
+    <x-navigation.sidebar
+        :name="$navigation['name']"
+        :role-label="$navigation['roleLabel']"
+        :items="$navigation['items']"
+        :notification="$navigation['notification']"
+    />
 @endsection
 
 @section('content')
-
     <div class="space-y-6">
-
-        <header class="space-y-1">
-
-            <h1>Pratinjau Application Layout</h1>
-
-            <p class="text-body text-text-secondary">
-                Pengujian struktur layout utama SIPANDA dengan data simulasi.
-            </p>
-
-        </header>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
-            <x-ui.statistic-card
-                label="Total Dokumen"
-                value="128"
-                icon="files"
-                tone="success"
-            />
-
-            <x-ui.statistic-card
-                label="Menunggu Persetujuan"
-                value="12"
-                icon="clock"
-                tone="warning"
-            />
-
-            <x-ui.statistic-card
-                label="Dokumen Disetujui"
-                value="96"
-                icon="circle-check"
-                tone="info"
-            />
-
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border-light bg-surface px-3 py-2 text-caption">
+            <p class="font-medium">Pratinjau Application Layout</p>
+            <nav aria-label="Pilih role pratinjau" class="flex flex-wrap gap-3 text-primary">
+                @foreach (['administrator' => 'Administrator', 'kepala-cabang' => 'Kepala Cabang', 'pengirim' => 'Pengirim'] as $key => $label)
+                    <a href="{{ url('/ui-preview/navigation/'.$key) }}"
+                        @if ($navigation['role'] === $key) aria-current="true" @endif
+                        @class(['font-semibold underline' => $navigation['role'] === $key, 'hover:underline'])>{{ $label }}</a>
+                @endforeach
+                <a href="{{ url('/ui-preview/login') }}" class="hover:underline">Login</a>
+            </nav>
         </div>
 
-        <x-ui.card class="space-y-3">
+        <header class="space-y-1">
+            <h1>{{ $navigation['heading'] }}</h1>
+            @if ($navigation['section'] === 'dashboard')
+                <p class="text-body text-text-secondary">{{ $navigation['description'] }}</p>
+            @endif
+        </header>
 
-            <h2>Area Konten</h2>
+        @if ($navigation['section'] === 'dashboard')
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach ($navigation['stats'] as [$label, $value, $icon, $tone])
+                    <x-ui.statistic-card :label="$label" :value="$value" :icon="$icon" :tone="$tone" />
+                @endforeach
+            </div>
+        @endif
 
+        <x-ui.card class="space-y-2">
+            <h2>{{ $navigation['section'] === 'dashboard' ? 'Area Konten' : $navigation['heading'] }}</h2>
             <p class="text-body text-text-secondary">
-                Konten halaman Administrator, Kepala Cabang,
-                dan Pengirim akan ditampilkan melalui layout ini.
+                Data simulasi untuk pengujian navigasi SIPANDA. Modul bisnis belum terhubung.
             </p>
-
+            @if ($navigation['role'] === 'administrator')
+                <p class="text-caption text-text-secondary">Persetujuan dokumen dilakukan langsung oleh Kepala Cabang.</p>
+            @endif
         </x-ui.card>
-
     </div>
-
 @endsection

@@ -71,6 +71,26 @@
 
     </div>
 
+    {{-- Mobile navigation uses an independent slot to avoid duplicating element IDs. --}}
+    @hasSection('mobile-sidebar')
+        <dialog
+            id="application-mobile-sidebar"
+            data-sipanda-drawer
+            aria-labelledby="application-mobile-sidebar-title"
+            class="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-sidebar-width
+                   max-w-[calc(100%_-_2rem)] flex-col border-r border-border bg-sidebar
+                   text-text-primary open:flex lg:hidden [&::backdrop]:bg-black/40"
+        >
+            <div class="flex h-topbar-height shrink-0 items-center justify-between gap-2 border-b border-border-light bg-surface px-3">
+                <h2 id="application-mobile-sidebar-title" class="text-card-heading">Navigasi aplikasi</h2>
+                <x-ui.icon-button name="x" label="Tutup menu navigasi" variant="ghost" data-sipanda-drawer-close autofocus />
+            </div>
+            <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                @yield('mobile-sidebar')
+            </div>
+        </dialog>
+    @endif
+
     @stack('scripts')
 
 </body>

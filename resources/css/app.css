@@ -304,3 +304,10 @@
         }
     }
 }
+
+/* Keep the document stationary while the modal navigation drawer is open. */
+@layer base {
+    body:has(dialog[data-sipanda-drawer][open]) {
+        overflow: hidden;
+    }
+}
