@@ -68,4 +68,10 @@ if (app()->environment('local')) {
         return view('guest-preview');
     })->name('ui-preview.guest');
 
+    Route::get('/ui-preview/app', function () {
+    abort_unless(app()->environment('local'), 404);
+
+    return view('app-preview');
+    })->name('ui-preview.app');
+
 }
