@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ApprovalAction;
 use App\Enums\DocumentStatus;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,8 @@ use LogicException;
 
 class Document extends Model
 {
+    use HasFactory;
+
     protected $attributes = ['status' => 'draft'];
 
     // Do not pass unvalidated request input to fill(); owner/status and
