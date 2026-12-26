@@ -10,7 +10,7 @@
         </header>
 
         <x-feedback.alert tone="success" title="Login berhasil">
-            Sesi autentikasi aktif. Dashboard sesuai role akan diintegrasikan pada tahap berikutnya.
+            Sesi autentikasi aktif. Akses dashboard sesuai role telah aktif. Data dashboard akan diintegrasikan pada tahap berikutnya.
         </x-feedback.alert>
 
         <form method="POST" action="{{ route('logout') }}">

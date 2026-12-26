@@ -19,7 +19,7 @@ final class AuthenticatedSessionController
     {
         $auth->login($request, $request->validated('email'), $request->validated('password'));
 
-        // No arbitrary intended redirect, no role-specific dashboards before AUTH-02.
+        // No arbitrary intended redirect; dashboard dispatches from the authenticated role.
         $request->session()->forget('url.intended');
 
         return redirect()->route('dashboard');
@@ -30,10 +30,5 @@ final class AuthenticatedSessionController
         $auth->logout($request);
 
         return redirect()->route('login')->with('status', 'Anda telah keluar dari sistem.');
-    }
-
-    public function landing(): View
-    {
-        return view('auth.session-ready');
     }
 }

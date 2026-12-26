@@ -124,7 +124,10 @@ class AuthenticationFoundationTest extends TestCase
             $this->assertNull($user->fresh()->remember_token);
             $this->assertNull($response->getCookie(Auth::guard('web')->getRecallerName()));
             $this->withResponseSession($response);
-            $this->get('/dashboard')->assertOk()->assertSee($role->label());
+            $landing = $this->get('/dashboard');
+            $landing->assertRedirect(route('dashboard.'.$role->value));
+            $this->withResponseSession($landing);
+            $this->get(route('dashboard.'.$role->value))->assertOk()->assertSee($role->label());
             Auth::forgetGuards();
             $this->post('/logout')->assertRedirect(route('login'));
             $this->assertGuest('web');
@@ -311,7 +314,7 @@ class AuthenticationFoundationTest extends TestCase
         $login = $this->login($user->email);
         $this->withResponseSession($login);
         $this->travel(29)->minutes();
-        $active = $this->get('/dashboard');
+        $active = $this->get(route('dashboard.pengirim'));
         $active->assertOk()->assertSessionHas(AuthenticationService::LAST_ACTIVITY, now()->getTimestamp());
         $this->withResponseSession($active);
         $this->travel(30)->minutes();

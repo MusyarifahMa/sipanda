@@ -23,19 +23,19 @@ class ApprovalHistoryFactory extends Factory
 
     public function forEvent(DocumentAttachment $file, User $actor, ApprovalAction $action, ?string $notes = null): static
     {
-        [$from, $to, $role] = match ($action) {
-            ApprovalAction::Submit => [DocumentStatus::Draft, DocumentStatus::PendingApproval, UserRole::Pengirim],
-            ApprovalAction::Review => [DocumentStatus::PendingApproval, DocumentStatus::PendingApproval, UserRole::KepalaCabang],
-            ApprovalAction::Approve => [DocumentStatus::PendingApproval, DocumentStatus::Approved, UserRole::KepalaCabang],
-            ApprovalAction::Reject => [DocumentStatus::PendingApproval, DocumentStatus::Rejected, UserRole::KepalaCabang],
-            ApprovalAction::RequestRevision => [DocumentStatus::PendingApproval, DocumentStatus::RevisionRequired, UserRole::KepalaCabang],
-            ApprovalAction::Resubmit => [DocumentStatus::RevisionRequired, DocumentStatus::Resubmitted, UserRole::Pengirim],
-            ApprovalAction::Requeue => [DocumentStatus::Resubmitted, DocumentStatus::PendingApproval, UserRole::Pengirim],
+        [$from, $to, $roles] = match ($action) {
+            ApprovalAction::Submit => [DocumentStatus::Draft, DocumentStatus::PendingApproval, [UserRole::Pengirim]],
+            ApprovalAction::Review => [DocumentStatus::PendingApproval, DocumentStatus::PendingApproval, [UserRole::KepalaCabang, UserRole::Administrator]],
+            ApprovalAction::Approve => [DocumentStatus::PendingApproval, DocumentStatus::Approved, [UserRole::KepalaCabang, UserRole::Administrator]],
+            ApprovalAction::Reject => [DocumentStatus::PendingApproval, DocumentStatus::Rejected, [UserRole::KepalaCabang, UserRole::Administrator]],
+            ApprovalAction::RequestRevision => [DocumentStatus::PendingApproval, DocumentStatus::RevisionRequired, [UserRole::KepalaCabang, UserRole::Administrator]],
+            ApprovalAction::Resubmit => [DocumentStatus::RevisionRequired, DocumentStatus::Resubmitted, [UserRole::Pengirim]],
+            ApprovalAction::Requeue => [DocumentStatus::Resubmitted, DocumentStatus::PendingApproval, [UserRole::Pengirim]],
         };
         $doc = $file->document;
-        if (! $actor->is_active || $actor->role !== $role ||
-            ($role === UserRole::Pengirim && $actor->id !== $doc->user_id) ||
-            ($role === UserRole::KepalaCabang && User::resolveActiveBranchHead()->id !== $actor->id)) {
+        if (! $actor->is_active || ! in_array($actor->role, $roles, true) ||
+            ($actor->role === UserRole::Pengirim && $actor->id !== $doc->user_id) ||
+            ($actor->role === UserRole::KepalaCabang && User::resolveActiveBranchHead()->id !== $actor->id)) {
             throw new \LogicException('Invalid fixture actor.');
         }
         if (in_array($action, [ApprovalAction::Reject, ApprovalAction::RequestRevision], true) && trim($notes ?? '') === '') {
