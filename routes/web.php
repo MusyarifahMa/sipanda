@@ -7,3 +7,4 @@ Route::get('/', function () {
 });
 
 require __DIR__.'/ui-preview.php';
+require __DIR__.'/auth.php';
