@@ -15,7 +15,7 @@ class NavigationLayoutTest extends TestCase
         return view('app-preview', compact('navigation'))->render();
     }
 
-    public function test_administrator_navigation_has_management_without_approval_action(): void
+    public function test_administrator_navigation_has_management_and_approval_preview(): void
     {
         $html = $this->renderRole('administrator');
 
@@ -23,7 +23,8 @@ class NavigationLayoutTest extends TestCase
         $this->assertStringContainsString('Manajemen Kategori', $html);
         $this->assertStringContainsString('Seluruh Dokumen', $html);
         $this->assertStringContainsString('Activity Log', $html);
-        $this->assertStringNotContainsString('/administrator/approvals', $html);
+        $this->assertStringContainsString('/administrator/approvals', $html);
+        $this->assertStringContainsString('Persetujuan Dokumen', $html);
         $this->assertStringNotContainsString('Buat Pengajuan', $html);
     }
 

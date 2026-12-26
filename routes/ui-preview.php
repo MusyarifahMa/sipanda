@@ -89,7 +89,7 @@ if (app()->environment('local')) {
         // Show validation styling without processing submitted credentials.
         $validation = request()->query('state') === 'validation'
             ? [
-                'identity' => ['Email perusahaan atau NIK wajib diisi.'],
+                'email' => ['Email perusahaan wajib diisi.'],
                 'password' => ['Kata sandi wajib diisi.'],
             ]
             : [];

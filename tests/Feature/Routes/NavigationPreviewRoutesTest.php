@@ -31,7 +31,8 @@ class NavigationPreviewRoutesTest extends TestCase
         $this->registerLocalPreviews();
 
         $this->get('/ui-preview/navigation/unknown')->assertNotFound();
-        $this->get('/ui-preview/navigation/administrator/approvals')->assertNotFound();
+        $this->get('/ui-preview/navigation/administrator/approvals')->assertOk()->assertSee('Persetujuan Dokumen');
+        $this->get('/ui-preview/navigation/pengirim/approvals')->assertNotFound();
         $this->get('/ui-preview/navigation/pengirim/users')->assertNotFound();
     }
 
@@ -40,7 +41,7 @@ class NavigationPreviewRoutesTest extends TestCase
         $this->registerLocalPreviews();
 
         $this->get('/ui-preview/login')->assertOk()->assertSee('Masuk ke Sistem');
-        $this->get('/ui-preview/login?state=validation')->assertOk()->assertSee('Email perusahaan atau NIK wajib diisi.');
+        $this->get('/ui-preview/login?state=validation')->assertOk()->assertSee('Email perusahaan wajib diisi.');
         $this->post('/ui-preview/login')->assertStatus(405);
     }
 
@@ -56,7 +57,9 @@ class NavigationPreviewRoutesTest extends TestCase
         $this->registerLocalPreviews();
         $this->app->instance('env', 'production');
 
-        $this->get('/ui-preview/navigation/administrator')->assertNotFound();
-        $this->get('/ui-preview/login')->assertNotFound();
+        foreach (['/ui-preview', '/ui-preview/guest', '/ui-preview/app',
+            '/ui-preview/navigation/administrator', '/ui-preview/login'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
     }
 }

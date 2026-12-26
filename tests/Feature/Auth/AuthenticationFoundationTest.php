@@ -351,4 +351,90 @@ class AuthenticationFoundationTest extends TestCase
         $this->assertSame(UserRole::Pengirim, $user->fresh()->role);
         $this->assertAuthenticatedAs($user, 'web');
     }
+
+    public function test_auth03_dashboard_uses_actual_identity_and_only_available_routes(): void
+    {
+        foreach (UserRole::cases() as $role) {
+            $user = $this->user($role->value.'@example.test', $role);
+            $user->forceFill(['name' => '<script>synthetic</script>'])->save();
+            $login = $this->login($user->email);
+            $this->withResponseSession($login);
+            $page = $this->get(route('dashboard.'.$role->value).'?role=administrator');
+            $page->assertOk()
+                ->assertSee('Dashboard '.$role->label())
+                ->assertSee('&lt;script&gt;synthetic&lt;/script&gt;', false)
+                ->assertDontSee('<script>synthetic</script>', false)
+                ->assertSee('id="application-sidebar"', false)
+                ->assertSee('id="application-mobile-sidebar"', false)
+                ->assertSee('aria-current="page"', false)
+                ->assertSee('action="'.route('logout').'"', false)
+                ->assertSee('method="POST"', false)
+                ->assertSee('name="_token"', false)
+                ->assertDontSee('/ui-preview/', false)
+                ->assertDontSee('data-sipanda-preview-search', false)
+                ->assertDontSee('aria-label="Notifikasi', false)
+                ->assertDontSee('Pengaturan Akun')
+                ->assertDontSee('Persetujuan Dokumen');
+            $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
+            foreach (UserRole::cases() as $other) {
+                if ($other !== $role) {
+                    $page->assertDontSee(route('dashboard.'.$other->value), false);
+                    $this->get(route('dashboard.'.$other->value))->assertForbidden();
+                }
+            }
+            $this->post('/logout')->assertRedirect(route('login'));
+            Auth::forgetGuards();
+            $this->withCookie(config('session.cookie'), str_repeat('x', 40));
+        }
+    }
+
+    public function test_auth03_login_and_logout_enforce_real_csrf_middleware(): void
+    {
+        // Laravel skips CSRF during ordinary feature tests. Override only that
+        // test bypass, using the actual web middleware and isolated DB sessions.
+        $this->app->bind(
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            fn ($app) => new class($app, $app['encrypter']) extends \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken {
+                protected function runningUnitTests(): bool { return false; }
+            }
+        );
+        config(['session.driver' => 'database']);
+        $user = $this->user();
+        $guest = $this->get('/login')->assertOk();
+        $this->assertStringContainsString('no-store', $guest->headers->get('Cache-Control'));
+        $this->assertSame(1, preg_match('/name="_token" value="([^"]+)"/', $guest->getContent(), $token));
+        $this->withResponseSession($guest);
+        $this->login($user->email)->assertStatus(419);
+        $this->assertGuest('web');
+        $this->login($user->email, self::PASSWORD, ['_token' => 'invalid'])->assertStatus(419);
+        $this->assertGuest('web');
+        $login = $this->login($user->email, self::PASSWORD, ['_token' => $token[1]])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->withResponseSession($login);
+        $page = $this->get(route('dashboard.pengirim'))->assertOk();
+        $this->assertSame(1, preg_match('/name="_token" value="([^"]+)"/', $page->getContent(), $newToken));
+        $this->assertNotSame($token[1], $newToken[1]);
+        $this->withResponseSession($page);
+        $this->post('/logout')->assertStatus(419);
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->post('/logout', ['_token' => $token[1]])->assertStatus(419);
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->post('/logout', ['_token' => $newToken[1]])->assertRedirect(route('login'));
+        $this->assertGuest('web');
+    }
+
+    public function test_auth03_lockout_feedback_is_rendered_and_password_is_not_flashed(): void
+    {
+        $user = $this->user();
+        $password = 'Synthetic-wrong-password';
+        $this->failed($user->email, $password);
+        $this->failed($user->email, $password);
+        $response = $this->failed($user->email, $password);
+        $this->withResponseSession($response);
+        $this->get('/login')->assertOk()
+            ->assertSee('Login dibatasi sementara')
+            ->assertDontSee($password, false)
+            ->assertDontSee('name="remember"', false);
+    }
 }

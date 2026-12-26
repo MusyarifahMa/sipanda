@@ -6,13 +6,13 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Services\Auth\AuthenticationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Http\Response;
 
 final class AuthenticatedSessionController
 {
-    public function create(): View
+    public function create(): Response
     {
-        return view('auth.sign-in');
+        return response()->view('auth.sign-in')->header('Cache-Control', 'no-store, private');
     }
 
     public function store(LoginRequest $request, AuthenticationService $auth): RedirectResponse

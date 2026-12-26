@@ -252,6 +252,7 @@ class FixtureIntegrityTest extends TestCase
 
     public function test_initial_provisioning_has_no_default_or_takeover(): void
     {
+        config(['sipanda-auth.allowed_email_domains' => ['example.test']]);
         if (DB::connection()->getDriverName() !== 'sqlite') {
             // Actual command is deliberately forbidden on sipanda_testing.
             $this->expectException(RuntimeException::class);
@@ -271,6 +272,21 @@ class FixtureIntegrityTest extends TestCase
                 $this->fail('Unsafe provisioning accepted.');
             } catch (RuntimeException) {
                 $this->assertSame(2, User::count());
+            }
+        }
+    }
+    public function test_provisioning_rejects_unapproved_domain_before_writes(): void
+    {
+        $service = new InitialAccountProvisioner;
+        $before = $this->counts();
+        foreach ([[], ['approved.example.test']] as $domains) {
+            config(['sipanda-auth.allowed_email_domains' => $domains]);
+            try {
+                $service->create('Synthetic','head@example.test','example.test',UserRole::KepalaCabang,'Synthetic-Only-123','Synthetic-Only-123');
+                $this->fail('Unapproved domain accepted.');
+            } catch (RuntimeException $exception) {
+                $this->assertStringContainsString('configured approved company domain', $exception->getMessage());
+                $this->assertSame($before, $this->counts());
             }
         }
     }

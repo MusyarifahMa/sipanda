@@ -6,6 +6,7 @@ use App\Enums\ActivityType;
 use App\Enums\UserRole;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\Auth\AccountAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -18,9 +19,15 @@ final class InitialAccountProvisioner
     public function create(string $name, string $email, string $domain, UserRole $role, string $password, string $confirmation): User
     {
         FixtureGuard::environment();
+        $email = AccountAccess::normalizeEmail($email);
+        $domain = strtolower(trim($domain));
+        if (! AccountAccess::allowsEmail($email)
+            || substr(strrchr($email, '@') ?: '', 1) !== $domain) {
+            throw new RuntimeException('Provisioning requires the configured approved company domain.');
+        }
         $db = DB::connection();
         $memory = app()->environment('testing') && $db->getDriverName() === 'sqlite' && $db->getDatabaseName() === ':memory:';
-        if (! $memory && ($db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1' ||
+        if (! $memory && (! app()->environment('local') || $db->getDriverName() !== 'mysql' || $db->getConfig('host') !== '127.0.0.1' ||
             (int) $db->getConfig('port') !== 3306 ||
             $db->selectOne('SELECT DATABASE() AS name')->name !== 'sipanda' ||
             $db->selectOne('SELECT CURRENT_USER() AS account')->account !== 'sipanda_app@127.0.0.1')) {
@@ -30,8 +37,6 @@ final class InitialAccountProvisioner
             throw new RuntimeException('Only initial Administrator or Kepala Cabang is supported.');
         }
         $name = trim($name);
-        $email = strtolower(trim($email));
-        $domain = strtolower(trim($domain));
         Validator::make([
             'name' => $name, 'email' => $email, 'password' => $password,
             'password_confirmation' => $confirmation,

@@ -6,16 +6,16 @@ use Tests\TestCase;
 
 class LoginPageTest extends TestCase
 {
-    public function test_login_preview_renders_identity_password_and_accessible_labels(): void
+    public function test_login_preview_renders_email_password_and_accessible_labels(): void
     {
         $this->withoutVite();
         $html = view('auth.login')->render();
 
         $this->assertStringContainsString('Masuk ke Sistem', $html);
         $this->assertStringContainsString('Datel Cilacap', $html);
-        $this->assertStringContainsString('Email Perusahaan atau NIK', $html);
-        $this->assertStringContainsString('for="identity"', $html);
-        $this->assertStringContainsString('id="identity"', $html);
+        $this->assertStringContainsString('Email Perusahaan', $html);
+        $this->assertStringContainsString('for="email"', $html);
+        $this->assertStringContainsString('id="email"', $html);
         $this->assertStringContainsString('autocomplete="username"', $html);
         $this->assertStringContainsString('type="password"', $html);
         $this->assertStringContainsString('autocomplete="current-password"', $html);
@@ -33,6 +33,9 @@ class LoginPageTest extends TestCase
         $this->assertStringNotContainsString('action=', $html);
         $this->assertStringNotContainsString('Daftar Akun', $html);
         $this->assertStringNotContainsString('name="otp"', $html);
+        $this->assertStringNotContainsString('name="remember"', $html);
+        $this->assertStringNotContainsString('atau NIK', $html);
+        $this->assertStringNotContainsString('Lupa kata sandi?', $html);
         $this->assertStringContainsString('gunakan data contoh', $html);
     }
 
@@ -42,15 +45,15 @@ class LoginPageTest extends TestCase
 
         $html = view('auth.login', [
             'validation' => [
-                'identity' => ['Identitas wajib diisi'],
+                'email' => ['Email wajib diisi'],
                 'password' => ['<b>Kata sandi wajib diisi</b>'],
             ],
-            'identityValue' => '<script>example</script>',
+            'emailValue' => '<script>example</script>',
         ])->render();
 
-        $this->assertStringContainsString('aria-describedby="identity-error"', $html);
+        $this->assertStringContainsString('aria-describedby="email-error"', $html);
         $this->assertStringContainsString('aria-describedby="password-error"', $html);
-        $this->assertStringContainsString('id="identity-error"', $html);
+        $this->assertStringContainsString('id="email-error"', $html);
         $this->assertStringContainsString('id="password-error"', $html);
         $this->assertSame(2, substr_count($html, 'aria-invalid="true"'));
         $this->assertStringContainsString('role="alert"', $html);

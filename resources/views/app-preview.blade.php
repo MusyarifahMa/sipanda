@@ -78,7 +78,7 @@
                 Data simulasi untuk pengujian navigasi SIPANDA. Modul bisnis belum terhubung.
             </p>
             @if ($navigation['role'] === 'administrator')
-                <p class="text-caption text-text-secondary">Persetujuan dokumen dilakukan langsung oleh Kepala Cabang.</p>
+                <p class="text-caption text-text-secondary">Administrator dan Kepala Cabang dapat mengambil keputusan persetujuan satu tingkat.</p>
             @endif
         </x-ui.card>
     </div>
