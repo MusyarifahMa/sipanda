@@ -26,7 +26,7 @@
                 <x-forms.select id="assigned-role" name="role" :options="$roles" :selected="\App\Services\Auth\AccountAccess::role($target)?->value" placeholder="Pilih role" required />
                 <x-ui.button type="submit" variant="secondary">Ubah Role</x-ui.button>
             </form>
-            <p class="text-caption text-text-secondary">Perubahan role pemilik dokumen dan pergantian Kepala Cabang aktif belum tersedia.</p>
+            <p class="text-caption text-text-secondary">Perubahan role pemilik dokumen belum tersedia. Gunakan tindakan khusus untuk pergantian Kepala Cabang aktif.</p>
         </x-ui.card>
     @endif
     @if ($target && $target->is_active && auth()->user()->can('deactivate', $target) && \App\Services\Auth\AccountAccess::role($target) !== \App\Enums\UserRole::KepalaCabang)
@@ -34,6 +34,22 @@
             <form method="POST" id="deactivate-user" action="{{ route('management.users.deactivate', $target->id) }}">@csrf</form>
             <x-ui.button variant="danger" data-modal-open="confirm-deactivate-user">Nonaktifkan Pengguna</x-ui.button>
             <x-feedback.confirmation-dialog id="confirm-deactivate-user" title="Nonaktifkan pengguna?" message="Akun tidak dapat login; riwayat tetap tersimpan." confirm-label="Nonaktifkan" form-id="deactivate-user" />
+        </x-ui.card>
+    @endif
+    @if ($target && $target->is_active && auth()->user()->can('deactivate', $target) && \App\Services\Auth\AccountAccess::role($target) === \App\Enums\UserRole::KepalaCabang)
+        <x-ui.card class="max-w-3xl space-y-3">
+            <h2>Pergantian Kepala Cabang</h2>
+            @if (!empty($replacements))
+                <form method="POST" id="transfer-head" action="{{ route('management.users.transfer-head', $target->id) }}" class="space-y-3">
+                    @csrf
+                    <x-forms.label for="replacement_id" required>Pengganti aktif</x-forms.label>
+                    <x-forms.select name="replacement_id" :options="$replacements" :selected="old('replacement_id')" placeholder="Pilih pengganti" required />
+                </form>
+                <x-ui.button data-modal-open="confirm-transfer-head">Ganti Kepala Cabang</x-ui.button>
+                <x-feedback.confirmation-dialog id="confirm-transfer-head" title="Ganti Kepala Cabang aktif?" message="Akun lama dinonaktifkan, role dan riwayatnya tetap tersimpan." confirm-label="Ganti" form-id="transfer-head" />
+            @else
+                <p>Tidak ada pengganti yang memenuhi syarat.</p>
+            @endif
         </x-ui.card>
     @endif
 @endsection

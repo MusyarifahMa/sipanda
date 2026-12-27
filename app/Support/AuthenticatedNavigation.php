@@ -33,11 +33,13 @@ final class AuthenticatedNavigation
             UserRole::Administrator => [
                 ['management.users.index', 'management.users.*', 'Manajemen Pengguna', 'users'],
                 ['management.categories.index', 'management.categories.*', 'Manajemen Kategori', 'folder-open'],
+                ['documents.index', 'documents.*', 'Dokumen Masuk', 'file-text'],
             ],
             UserRole::Pengirim => [
                 ['management.drafts.index', 'management.drafts.*', 'Draft Saya', 'file-text'],
+                ['documents.index', 'documents.*', 'Dokumen Saya', 'folder-open'],
             ],
-            default => [],
+            UserRole::KepalaCabang => [['documents.index', 'documents.*', 'Dokumen Masuk', 'file-text']],
         };
         foreach ($modules as [$name, $pattern, $label, $icon]) {
             if (Route::has($name)) {

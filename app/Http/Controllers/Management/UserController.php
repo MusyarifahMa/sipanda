@@ -31,7 +31,15 @@ final class UserController
     {
         $target = User::query()->findOrFail($id);
         Gate::authorize('update', $target);
-        return view('management.user-form', compact('target'));
+        $replacements = [];
+        if ($target->is_active && AccountAccess::role($target) === UserRole::KepalaCabang) {
+            $replacements = User::query()->where('is_active', true)
+                ->whereIn('role', [UserRole::Administrator->value, UserRole::Pengirim->value])
+                ->where('id', '!=', auth()->id())->whereDoesntHave('documents')->orderBy('name')->get()
+                ->filter(fn (User $user) => AccountAccess::permits($user))
+                ->mapWithKeys(fn (User $user) => [$user->id => $user->name.' (#'.$user->id.')'])->all();
+        }
+        return view('management.user-form', compact('target', 'replacements'));
     }
 
     private function credentials(Request $request, bool $create): array
@@ -62,7 +70,7 @@ final class UserController
     private function vacantHead(): void
     {
         if (User::query()->activeBranchHeads()->exists()) {
-            throw ValidationException::withMessages(['role' => 'Kepala Cabang aktif sudah ditunjuk. Pergantian belum tersedia.']);
+            throw ValidationException::withMessages(['role' => 'Kepala Cabang aktif sudah ditunjuk. Gunakan pergantian Kepala Cabang.']);
         }
     }
 
@@ -112,7 +120,7 @@ final class UserController
             Gate::authorize('assignRole', $target);
             $next = UserRole::from($data['role']);
             if ($next === AccountAccess::role($target)) { return; }
-            // Historical owner access and head succession are unresolved. Fail closed.
+            // Historical owner access is unresolved; head transfer uses its own atomic action.
             abort_if($target->documents()->exists() || ($target->is_active && AccountAccess::role($target) === UserRole::KepalaCabang), 409);
             if ($target->is_active && $next === UserRole::KepalaCabang) {
                 $this->vacantHead();
@@ -122,6 +130,29 @@ final class UserController
             BusinessWrite::log($request->user(), ActivityType::UserUpdated, 'Role akun #'.$id.' diperbarui.');
         });
         return redirect()->route('management.users.index')->with('status', 'Role diperbarui.');
+    }
+
+    public function transferHead(Request $request, int $id)
+    {
+        Gate::authorize('deactivate', User::query()->findOrFail($id));
+        $data = $request->validate(['replacement_id' => ['required', 'integer', 'min:1']]);
+        BusinessWrite::run(function () use ($request, $id, $data): void {
+            $heads = User::query()->activeBranchHeads()->lockForUpdate()->get();
+            abort_unless($heads->count() === 1 && $heads->first()->id === $id, 409);
+            $old = $heads->first();
+            Gate::authorize('deactivate', $old);
+            $replacement = User::query()->lockForUpdate()->findOrFail($data['replacement_id']);
+            Gate::authorize('assignRole', $replacement);
+            abort_unless(! $replacement->is($old) && AccountAccess::permits($replacement)
+                && in_array(AccountAccess::role($replacement), [UserRole::Administrator, UserRole::Pengirim], true)
+                && ! $replacement->documents()->exists(), 409);
+            $old->forceFill(['is_active' => false])->saveOrFail();
+            $replacement->forceFill(['role' => UserRole::KepalaCabang])->saveOrFail();
+            abort_unless(User::query()->activeBranchHeads()->count() === 1, 409);
+            BusinessWrite::log($request->user(), ActivityType::UserDeactivated, 'Kepala Cabang #'.$old->id.' dinonaktifkan.');
+            BusinessWrite::log($request->user(), ActivityType::UserUpdated, 'Kepala Cabang #'.$replacement->id.' ditunjuk menggantikan #'.$old->id.'.');
+        });
+        return redirect()->route('management.users.index')->with('status', 'Kepala Cabang aktif berhasil diganti.');
     }
 
     public function deactivate(Request $request, int $id)

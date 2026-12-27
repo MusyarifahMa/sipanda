@@ -7,6 +7,7 @@ use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Services\Authorization\DocumentAccess;
+use App\Services\Authorization\RelatedAccess;
 use App\Services\Management\BusinessWrite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,7 +41,8 @@ final class DraftController
     {
         $draft = $this->drafts($request)->findOrFail($id);
         Gate::authorize('update', $draft);
-        return view('management.draft-form', ['draft' => $draft, 'categories' => $this->categories()]);
+        return view('management.draft-form', ['draft' => $draft, 'categories' => $this->categories(),
+            'attachments' => RelatedAccess::attachments($request->user())->where('document_id', $id)->orderByDesc('version')->get()]);
     }
 
     private function fields(Request $request): array

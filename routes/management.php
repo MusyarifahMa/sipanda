@@ -20,6 +20,7 @@ Route::middleware([RequireSecureAuthTransport::class, 'auth:web', EnsureValidSip
                 Route::patch($name.'/{id}', [$controller, 'update'])->whereNumber('id')->name($name.'.update')->block(30, 10);
                 Route::post($name.'/{id}/deactivate', [$controller, 'deactivate'])->whereNumber('id')->name($name.'.deactivate')->block(30, 10);
             }
+            Route::post('users/{id}/transfer-head', [UserController::class, 'transferHead'])->whereNumber('id')->name('users.transfer-head')->block(30, 10);
             Route::post('users/{id}/role', [UserController::class, 'assignRole'])->whereNumber('id')->name('users.role')->block(30, 10);
         });
         Route::middleware(RequireSipandaRole::class.':'.UserRole::Pengirim->value)->group(function (): void {
