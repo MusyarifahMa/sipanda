@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Enums\UserRole;
 use App\Services\Authorization\RoleAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +16,7 @@ final class AuthenticatedNavigation
         $role = RoleAccess::role($actor);
         abort_unless($role !== null, 403);
 
-        // Only routes actually implemented in AUTH-03 are exposed. Future business
+        // Only implemented and registered routes are exposed. Future business
         // entries require both a registered route and its own authorization contract.
         $route = 'dashboard.'.$role->value;
         $items = [];
@@ -26,6 +27,22 @@ final class AuthenticatedNavigation
                 'href' => route($route),
                 'active' => $request->routeIs($route),
             ];
+        }
+
+        $modules = match ($role) {
+            UserRole::Administrator => [
+                ['management.users.index', 'management.users.*', 'Manajemen Pengguna', 'users'],
+                ['management.categories.index', 'management.categories.*', 'Manajemen Kategori', 'folder-open'],
+            ],
+            UserRole::Pengirim => [
+                ['management.drafts.index', 'management.drafts.*', 'Draft Saya', 'file-text'],
+            ],
+            default => [],
+        };
+        foreach ($modules as [$name, $pattern, $label, $icon]) {
+            if (Route::has($name)) {
+                $items[] = ['label' => $label, 'icon' => $icon, 'href' => route($name), 'active' => $request->routeIs($pattern)];
+            }
         }
 
         return [
