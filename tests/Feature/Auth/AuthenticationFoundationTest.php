@@ -373,8 +373,12 @@ class AuthenticationFoundationTest extends TestCase
                 ->assertDontSee('/ui-preview/', false)
                 ->assertDontSee('data-sipanda-preview-search', false)
                 ->assertDontSee('aria-label="Notifikasi', false)
-                ->assertDontSee('Pengaturan Akun')
-                ->assertDontSee('Persetujuan Dokumen');
+                ->assertDontSee('Pengaturan Akun');
+            if ($role === UserRole::Pengirim) {
+                $page->assertDontSee('Persetujuan Dokumen')->assertDontSee(route('approvals.index'), false);
+            } else {
+                $page->assertSee('Persetujuan Dokumen')->assertSee(route('approvals.index'), false);
+            }
             $this->assertStringContainsString('no-store', $page->headers->get('Cache-Control'));
             foreach (UserRole::cases() as $other) {
                 if ($other !== $role) {

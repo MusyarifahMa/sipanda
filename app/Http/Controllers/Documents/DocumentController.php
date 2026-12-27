@@ -29,7 +29,11 @@ final class DocumentController
         $history = RelatedAccess::histories($actor)->whereKey($document->latestSubmittedHistory()->firstOrFail()->id)->firstOrFail();
         $attachment = RelatedAccess::attachments($actor)->where('document_id', $id)->findOrFail($history->attachment_id);
         $histories = RelatedAccess::histories($actor)->where('document_id', $id)->orderByDesc('id')->paginate(20);
-        return view('documents.show', compact('document', 'history', 'attachment', 'histories'));
+        $versions = RelatedAccess::attachments($actor)->where('document_id', $id)
+            ->whereIn('id', RelatedAccess::histories($actor)->where('document_id', $id)
+                ->whereIn('action', ['submit','resubmit'])->select('attachment_id'))
+            ->orderByDesc('version')->get();
+        return view('documents.show', compact('document', 'history', 'attachment', 'histories', 'versions'));
     }
 
     public function upload(Request $request, int $id, DocumentWorkflow $workflow)

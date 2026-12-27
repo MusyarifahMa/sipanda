@@ -30,11 +30,26 @@
             @endcan
         </div>
     </x-ui.card>
+    @can('resubmit', $document)
+        <x-ui.card class="space-y-3">
+            <h2>Perbaiki dokumen</h2>
+            <a class="font-medium text-primary" href="{{ route('revisions.edit', $document->id) }}">Edit revisi dan kirim ulang</a>
+        </x-ui.card>
+    @endcan
+    @include('documents.decision-actions')
     <x-ui.card class="space-y-3">
-        <h2>Riwayat pengajuan</h2>
-        @foreach ($histories as $event)
-            <div class="border-b border-border py-2 break-words">{{ $event->action->label() }} — {{ $event->actor_name_snapshot }} — {{ $event->created_at?->format('d/m/Y H:i') }}</div>
+        <h2>Versi berkas yang diajukan</h2>
+        @foreach ($versions as $version)
+            <div class="flex flex-wrap gap-3 border-t border-border py-2">
+                <p class="break-all">v{{ $version->version }} — {{ $version->original_name }}</p>
+                @if ($version->mime_type === 'application/pdf')
+                    <a class="text-primary" href="{{ route('documents.preview', $version->id) }}" target="_blank" rel="noopener noreferrer">Pratinjau</a>
+                @endif
+                @can('download', $version)
+                    <a class="text-primary" href="{{ route('documents.download', $version->id) }}">Unduh</a>
+                @endcan
+            </div>
         @endforeach
-        {{ $histories->links() }}
     </x-ui.card>
+    @include('documents.history')
 @endsection

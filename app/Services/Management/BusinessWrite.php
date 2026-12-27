@@ -32,13 +32,13 @@ final class BusinessWrite
     public static function log(User $actor, ActivityType $type, string $description, ?int $documentId = null): void
     {
         $log = new ActivityLog;
-        $log->forceFill([
+        if (! $log->forceFill([
             'user_id' => $actor->id,
             'actor_name_snapshot' => $actor->name,
             'actor_role_snapshot' => AccountAccess::role($actor),
             'activity' => $type,
             'description' => $description,
             'document_id' => $documentId,
-        ])->save();
+        ])->saveOrFail()) { throw new \RuntimeException('Activity log save cancelled.'); }
     }
 }
