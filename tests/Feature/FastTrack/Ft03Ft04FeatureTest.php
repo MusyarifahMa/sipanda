@@ -125,4 +125,25 @@ final class Ft03Ft04FeatureTest extends TestCase
         $this->act($owner);
         $this->get(route('activity-logs.index'))->assertForbidden();
     }
+
+    public function test_head_documents_inbox_uses_refined_table_and_review_action(): void
+    {
+        $owner = User::factory()->pengirim()->create();
+        $head = User::factory()->createActiveBranchHead();
+        $document = Document::factory()->pendingApproval($head)->for($owner, 'owner')->create([
+            'title' => 'Surat Persetujuan Cabang',
+            'document_number' => 'SIP-2026-UI',
+        ]);
+
+        $this->act($head);
+        $this->get(route('documents.index'))
+            ->assertOk()
+            ->assertSee('Dokumen Masuk')
+            ->assertSee('Kelola dan tinjau dokumen yang diajukan untuk persetujuan.')
+            ->assertSee('Surat Persetujuan Cabang')
+            ->assertSee('SIP-2026-UI')
+            ->assertSee('Menunggu Persetujuan')
+            ->assertSee(route('documents.show', $document->id), false)
+            ->assertSee(route('approvals.index', $document->id), false);
+    }
 }

@@ -36,7 +36,7 @@ final class AuthenticatedNavigation
                 ['management.categories.index', 'management.categories.*', 'Manajemen Kategori', 'folder-open'],
                 ['documents.index', 'documents.*', 'Dokumen Masuk', 'file-text'],
                 ['approvals.index', 'approvals.*', 'Persetujuan Dokumen', 'file-text'],
-                ['documents.reports', 'documents.reports*', 'Laporan Dokumen', 'chart-no-axes-column'],
+                ['documents.reports', 'documents.reports*', 'Laporan Dokumen', 'activity'],
                 ['activity-logs.index', 'activity-logs.*', 'Log Aktivitas', 'history'],
             ],
             UserRole::Pengirim => [
@@ -46,7 +46,7 @@ final class AuthenticatedNavigation
             UserRole::KepalaCabang => [
                 ['documents.index', 'documents.*', 'Dokumen Masuk', 'file-text'],
                 ['approvals.index', 'approvals.*', 'Persetujuan Dokumen', 'file-text'],
-                ['documents.reports', 'documents.reports*', 'Laporan Dokumen', 'chart-no-axes-column'],
+                ['documents.reports', 'documents.reports*', 'Laporan Dokumen', 'activity'],
             ],
         };
         foreach ($modules as [$name, $pattern, $label, $icon]) {
