@@ -16,6 +16,7 @@ enum ActivityType: string
     case DocumentResubmitted = 'document_resubmitted';
     case UserCreated = 'user_created';
     case UserUpdated = 'user_updated';
+    case PasswordReset = 'password_reset';
     case UserDeactivated = 'user_deactivated';
     case CategoryCreated = 'category_created';
     case CategoryUpdated = 'category_updated';
@@ -40,6 +41,7 @@ enum ActivityType: string
             self::DocumentResubmitted => 'Pengiriman ulang',
             self::UserCreated => 'Pembuatan akun',
             self::UserUpdated => 'Perubahan akun/role',
+            self::PasswordReset => 'Reset kata sandi',
             self::UserDeactivated => 'Penonaktifan akun',
             self::CategoryCreated => 'Pembuatan kategori',
             self::CategoryUpdated => 'Perubahan kategori',

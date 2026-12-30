@@ -36,3 +36,10 @@ document.addEventListener('click', (event) => {
     const dialog = closer?.closest('dialog[data-sipanda-modal]');
     if (dialog instanceof HTMLDialogElement && dialog.open) dialog.close();
 });
+
+document.addEventListener('submit', (event) => {
+    const submitter = event.submitter;
+    if (!(submitter instanceof HTMLButtonElement) || !submitter.hasAttribute('data-double-submit')) return;
+    submitter.disabled = true;
+    submitter.setAttribute('aria-busy', 'true');
+});

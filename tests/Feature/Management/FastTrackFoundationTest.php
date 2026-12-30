@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use App\Services\Authorization\RelatedAccess;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
@@ -134,9 +135,9 @@ class FastTrackFoundationTest extends TestCase
         $head = User::factory()->createActiveBranchHead();
         $this->asActor($admin);
         $this->get('/management/users/'.$sender->id.'/edit')->assertOk();
-        $this->patch('/management/users/'.$sender->id, ['name' => 'Updated', 'email' => $sender->email, 'role' => 'administrator', 'is_active' => false, 'password' => 'Injected'])->assertRedirect();
+        $this->patch('/management/users/'.$sender->id, ['name' => 'Updated', 'email' => $sender->email, 'role' => 'administrator', 'is_active' => false, 'password' => 'Injected'])->assertSessionHasErrors(['password_confirmation']);
         $sender->refresh();
-        $this->assertSame('Updated', $sender->name);
+        $this->assertNotSame('Updated', $sender->name);
         $this->assertSame(UserRole::Pengirim, $sender->role);
         $this->assertTrue($sender->is_active);
         $this->post('/management/users/'.$admin->id.'/role', ['role' => 'pengirim'])->assertForbidden();
@@ -151,6 +152,120 @@ class FastTrackFoundationTest extends TestCase
         $other = User::factory()->pengirim()->create();
         $this->post('/management/users/'.$other->id.'/role', ['role' => 'administrator'])->assertRedirect();
         $this->assertSame(UserRole::Administrator, $other->fresh()->role);
+    }
+
+    public function test_administrator_can_edit_information_and_reset_password_atomically(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $target = User::factory()->pengirim()->create(['password' => 'Old-Synthetic-Password']);
+        $this->asActor($admin);
+
+        $this->get('/management/users/'.$target->id.'/edit')
+            ->assertOk()->assertSee('Edit Pengguna')->assertSee('Ubah Password')
+            ->assertSee('name="password"', false)->assertSee('name="password_confirmation"', false);
+
+        $newPassword = 'New-Synthetic-Password-2026';
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'Updated target',
+            'email' => $target->email,
+            'password' => $newPassword,
+            'password_confirmation' => $newPassword,
+        ])->assertRedirect(route('management.users.index'))
+            ->assertSessionHas('status', 'Informasi pengguna dan password berhasil diperbarui.');
+
+        $target->refresh();
+        $this->assertSame('Updated target', $target->name);
+        $this->assertTrue(Hash::check($newPassword, $target->password));
+        $this->assertFalse(Hash::check('Old-Synthetic-Password', $target->password));
+        $this->assertTrue(Auth::guard('web')->attempt(['email' => $target->email, 'password' => $newPassword]));
+        Auth::guard('web')->logout();
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'activity' => ActivityType::PasswordReset->value,
+        ]);
+    }
+
+    public function test_password_update_validation_keeps_old_password_and_is_atomic(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $target = User::factory()->pengirim()->create(['password' => 'Old-Synthetic-Password']);
+        $oldHash = $target->password;
+        $oldName = $target->name;
+        $this->asActor($admin);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'Should roll back',
+            'email' => $target->email,
+            'password' => 'Short',
+            'password_confirmation' => 'Short',
+        ])->assertSessionHasErrors('password');
+        $target->refresh();
+        $this->assertSame($oldName, $target->name);
+        $this->assertSame($oldHash, $target->password);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'Too long',
+            'email' => $target->email,
+            'password' => str_repeat('a', 73),
+            'password_confirmation' => str_repeat('a', 73),
+        ])->assertSessionHasErrors('password');
+        $target->refresh();
+        $this->assertSame($oldName, $target->name);
+        $this->assertSame($oldHash, $target->password);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'Should not persist',
+            'email' => $target->email,
+            'password_confirmation' => 'Confirmation-Only-Password',
+        ])->assertSessionHasErrors('password');
+        $target->refresh();
+        $this->assertSame($oldName, $target->name);
+        $this->assertSame($oldHash, $target->password);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'Should not persist',
+            'email' => $target->email,
+            'password' => 'Valid-Synthetic-Password',
+            'password_confirmation' => 'Different-Synthetic-Password',
+        ])->assertSessionHasErrors('password_confirmation');
+        $target->refresh();
+        $this->assertSame($oldName, $target->name);
+        $this->assertSame($oldHash, $target->password);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => 'No password change',
+            'email' => $target->email,
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect();
+        $target->refresh();
+        $this->assertSame('No password change', $target->name);
+        $this->assertSame($oldHash, $target->password);
+    }
+
+    public function test_password_reset_revokes_target_database_sessions(): void
+    {
+        config(['session.driver' => 'database']);
+        $admin = User::factory()->administrator()->create();
+        $target = User::factory()->pengirim()->create();
+        DB::table('sessions')->insert([
+            'id' => 'target-old-session',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'synthetic',
+            'payload' => '',
+            'last_activity' => now()->getTimestamp(),
+        ]);
+        $this->asActor($admin);
+
+        $this->patch('/management/users/'.$target->id, [
+            'name' => $target->name,
+            'email' => $target->email,
+            'password' => 'Replacement-Synthetic-Password',
+            'password_confirmation' => 'Replacement-Synthetic-Password',
+        ])->assertRedirect();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'target-old-session', 'user_id' => $target->id]);
     }
 
     public function test_category_duplicate_names_allowed_and_deactivation_retains_reference(): void

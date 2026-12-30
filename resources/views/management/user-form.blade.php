@@ -1,22 +1,65 @@
 @extends('layouts.management')
-@section('title', $target ? 'Kelola Pengguna' : 'Tambah Pengguna')
+@section('title', $target ? 'Edit Pengguna' : 'Tambah Pengguna')
 @section('management')
     @php($roles = collect(\App\Enums\UserRole::cases())->mapWithKeys(fn ($role) => [$role->value => $role->label()])->all())
-    <header class="space-y-2"><a class="text-primary" href="{{ route('management.users.index') }}">Kembali ke pengguna</a><h1>{{ $target ? 'Kelola Pengguna' : 'Tambah Pengguna' }}</h1></header>
-    <x-ui.card class="max-w-3xl">
-        <form method="POST" action="{{ $target ? route('management.users.update', $target->id) : route('management.users.store') }}" class="space-y-4">
-            @csrf
-            @if ($target) @method('PATCH') @endif
+    <header class="space-y-3">
+        <a class="inline-flex items-center gap-2 text-caption font-medium text-primary hover:underline" href="{{ route('management.users.index') }}">
+            <x-ui.icon name="arrow-left" size="sm" />
+            Kembali ke Manajemen Pengguna
+        </a>
+        <div>
+            <h1>{{ $target ? 'Edit Pengguna' : 'Tambah Pengguna' }}</h1>
+            @if ($target)
+                <p class="mt-1 text-body text-text-secondary">Perbarui informasi akun dan keamanan pengguna.</p>
+            @endif
+        </div>
+    </header>
+    <form method="POST" action="{{ $target ? route('management.users.update', $target->id) : route('management.users.store') }}" class="mx-auto max-w-3xl space-y-5">
+        @csrf
+        @if ($target) @method('PATCH') @endif
+        <x-ui.card class="space-y-5">
+            <div>
+                <h2>Informasi Pengguna</h2>
+                @if ($target)
+                    <p class="mt-1 text-caption text-text-secondary">Role: {{ \App\Services\Auth\AccountAccess::role($target)?->label() ?? 'Belum ditetapkan' }} · Status: {{ $target->is_active ? 'Aktif' : 'Tidak Aktif' }}</p>
+                @endif
+            </div>
             <div><x-forms.label for="name" required>Nama lengkap</x-forms.label><x-forms.input name="name" :value="old('name', $target?->name)" maxlength="255" required :invalid="$errors->has('name')" /><x-forms.input-error :messages="$errors->get('name')" /></div>
             <div><x-forms.label for="email" required>Email perusahaan</x-forms.label><x-forms.input name="email" type="email" :value="old('email', $target?->email)" maxlength="255" required :invalid="$errors->has('email')" /><x-forms.input-error :messages="$errors->get('email')" /></div>
             @unless ($target)
                 <div><x-forms.label for="role" required>Role</x-forms.label><x-forms.select name="role" :options="$roles" :selected="old('role')" placeholder="Pilih role" required :invalid="$errors->has('role')" /></div>
-                <div><x-forms.label for="password" required>Kata sandi</x-forms.label><x-forms.password name="password" autocomplete="new-password" minlength="12" required :invalid="$errors->has('password')" /><x-forms.input-error :messages="$errors->get('password')" /></div>
-                <div><x-forms.label for="password_confirmation" required>Konfirmasi kata sandi</x-forms.label><x-forms.password name="password_confirmation" autocomplete="new-password" required /></div>
             @endunless
-            <x-ui.button type="submit">Simpan</x-ui.button>
-        </form>
-    </x-ui.card>
+        </x-ui.card>
+        @if ($target)
+            <x-ui.card class="space-y-5">
+                <div>
+                    <h2>Ubah Password</h2>
+                    <p class="mt-1 text-caption text-text-secondary">Kosongkan bagian ini jika tidak ingin mengubah password pengguna.</p>
+                </div>
+                <div>
+                    <x-forms.label for="password">Password Baru</x-forms.label>
+                    <x-forms.password name="password" autocomplete="new-password" minlength="12" maxlength="72" :invalid="$errors->has('password')" />
+                    <p class="mt-1 text-caption text-text-secondary">Gunakan minimal 12 karakter.</p>
+                    <x-forms.input-error :messages="$errors->get('password')" />
+                </div>
+                <div>
+                    <x-forms.label for="password_confirmation">Konfirmasi Password Baru</x-forms.label>
+                    <x-forms.password name="password_confirmation" autocomplete="new-password" minlength="12" maxlength="72" :invalid="$errors->has('password_confirmation')" />
+                    <x-forms.input-error :messages="$errors->get('password_confirmation')" />
+                </div>
+            </x-ui.card>
+        @else
+            <x-ui.card class="space-y-5">
+                <h2>Kata Sandi</h2>
+                <div><x-forms.label for="password" required>Password Baru</x-forms.label><x-forms.password name="password" autocomplete="new-password" minlength="12" required :invalid="$errors->has('password')" /><x-forms.input-error :messages="$errors->get('password')" /></div>
+                <div><x-forms.label for="password_confirmation" required>Konfirmasi Password Baru</x-forms.label><x-forms.password name="password_confirmation" autocomplete="new-password" required /></div>
+            </x-ui.card>
+        @endif
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="{{ route('management.users.index') }}" class="inline-flex min-h-control-height items-center rounded-control border border-border bg-surface px-4 py-2 text-body font-medium hover:bg-sidebar">Batal</a>
+            <x-ui.button type="submit" data-double-submit>Simpan Perubahan</x-ui.button>
+        </div>
+    </form>
     @if ($target && auth()->user()->can('assignRole', $target))
         <x-ui.card class="max-w-3xl space-y-3">
             <h2>Role pengguna</h2>

@@ -8,8 +8,10 @@ use App\Models\User;
 use App\Services\Auth\AccountAccess;
 use App\Services\Management\BusinessWrite;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -51,6 +53,13 @@ final class UserController
                 static function ($attribute, $value, $fail): void {
                     if (is_string($value) && strlen($value) > 72) { $fail('Kata sandi melebihi batas byte.'); }
                 }];
+        }
+        if (! $create) {
+            $rules['password'] = ['nullable','string','min:12','max:72',
+                static function ($attribute, $value, $fail): void {
+                    if (is_string($value) && strlen($value) > 72) { $fail('Password melebihi batas byte.'); }
+                }];
+            $rules['password_confirmation'] = ['nullable','string'];
         }
         $data = $request->validate($rules);
         $data['email'] = AccountAccess::normalizeEmail($data['email']);
@@ -94,7 +103,18 @@ final class UserController
     public function update(Request $request, int $id)
     {
         Gate::authorize('update', User::query()->findOrFail($id));
+        $passwordProvided = $request->filled('password');
+        $confirmationProvided = $request->filled('password_confirmation');
+        if ($confirmationProvided && ! $passwordProvided) {
+            throw ValidationException::withMessages(['password' => 'Konfirmasi password hanya dapat digunakan saat password baru diisi.']);
+        }
+        if ($passwordProvided && ! $confirmationProvided) {
+            throw ValidationException::withMessages(['password_confirmation' => 'Konfirmasi password wajib diisi.']);
+        }
         $data = $this->credentials($request, false);
+        if ($passwordProvided && ! hash_equals((string) $data['password'], (string) $request->input('password_confirmation'))) {
+            throw ValidationException::withMessages(['password_confirmation' => 'Konfirmasi password tidak sesuai.']);
+        }
         BusinessWrite::run(function () use ($request, $id, $data): void {
             $target = User::query()->lockForUpdate()->findOrFail($id);
             Gate::authorize('update', $target);
@@ -105,10 +125,23 @@ final class UserController
             $this->uniqueEmail($data['email'], $id);
             $target->fill(['name' => $data['name'], 'email' => $data['email']]);
             if ($target->isDirty('email')) { $target->forceFill(['email_verified_at' => null]); }
+            $passwordChanged = ! empty($data['password']);
+            if ($passwordChanged) {
+                $target->forceFill(['password' => Hash::make($data['password'])])->save();
+            }
             $target->save();
             BusinessWrite::log($request->user(), ActivityType::UserUpdated, 'Informasi akun #'.$id.' diperbarui.');
+            if ($passwordChanged) {
+                BusinessWrite::log($request->user(), ActivityType::PasswordReset,
+                    'Password akun #'.$id.' direset oleh Administrator.');
+                if (config('session.driver') === 'database' && Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $target->id)->delete();
+                }
+            }
         });
-        return redirect()->route('management.users.index')->with('status', 'Pengguna diperbarui.');
+        $request->session()->forget(['password', 'password_confirmation']);
+        $message = $passwordProvided ? 'Informasi pengguna dan password berhasil diperbarui.' : 'Informasi pengguna berhasil diperbarui.';
+        return redirect()->route('management.users.index')->with('status', $message);
     }
 
     public function assignRole(Request $request, int $id)
