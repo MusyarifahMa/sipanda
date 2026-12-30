@@ -6,6 +6,7 @@ use App\Enums\ActivityType;
 use App\Enums\ApprovalAction;
 use App\Enums\DocumentStatus;
 use App\Models\ActivityLog;
+use App\Models\ApprovalArtifact;
 use App\Models\ApprovalHistory;
 use App\Models\Document;
 use App\Models\DocumentCategory;
@@ -191,7 +192,7 @@ class ApprovalWorkflowTest extends TestCase
     {
         [$owner, $admin, $head, $doc, $file, $epoch] = $this->setupPending();
         $this->asActor($admin);
-        $counts = fn () => [ApprovalHistory::count(), InAppNotification::count(), ActivityLog::count()];
+        $counts = fn () => [ApprovalHistory::count(), InAppNotification::count(), ActivityLog::count(), ApprovalArtifact::count()];
         $before = $counts();
         foreach ([InAppNotification::class, ActivityLog::class] as $model) {
             $event = 'eloquent.creating: '.$model;

@@ -151,7 +151,7 @@ class SchemaFoundationTest extends TestCase
         $this->assertSame('legacy@example.test', $row->email);
         $this->assertNull($row->role);
         $this->assertFalse(User::findOrFail($id)->is_active);
-        foreach (['users','sessions','password_reset_tokens','cache','cache_locks','jobs','job_batches','failed_jobs','document_categories','documents','document_attachments','approval_histories','notifications','activity_logs'] as $table) {
+        foreach (['users','sessions','password_reset_tokens','cache','cache_locks','jobs','job_batches','failed_jobs','document_categories','documents','document_attachments','approval_histories','notifications','activity_logs','approval_artifacts'] as $table) {
             $this->assertTrue(Schema::hasTable($table), $table);
         }
     }
@@ -161,13 +161,14 @@ class SchemaFoundationTest extends TestCase
         $this->baseline();
         $this->migrate();
         $this->assertSame(0, Artisan::call('migrate:rollback', [
-            '--database' => self::CONNECTION, '--step' => 7, '--force' => true,
+            '--database' => self::CONNECTION, '--step' => 8, '--force' => true,
         ]), Artisan::output());
         $this->assertTrue(Schema::hasTable('users'));
         $this->assertTrue(Schema::hasTable('sessions'));
         $this->assertFalse(Schema::hasColumn('users', 'role'));
         $this->assertFalse(Schema::hasTable('documents'));
         $this->assertFalse(Schema::hasTable('activity_logs'));
+        $this->assertFalse(Schema::hasTable('approval_artifacts'));
         $this->migrate();
         $this->assertTrue(Schema::hasTable('documents'));
     }

@@ -60,6 +60,13 @@ return [
             'report' => false,
         ],
 
+        'approval-artifacts' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/approval-artifacts'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
         'documents' => [
             'driver' => 'local',
             'root' => storage_path('app/private/documents'),

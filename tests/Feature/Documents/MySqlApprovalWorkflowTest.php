@@ -19,7 +19,7 @@ class MySqlApprovalWorkflowTest extends ApprovalWorkflowTest
             'database.default' => static::CONNECTION,
             'database.connections.'.static::CONNECTION => [
                 'driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 3306,
-                'database' => 'sipanda_testing', 'username' => 'sipanda_test', 'password' => '',
+                'database' => 'sipanda_ft02b_testing', 'username' => 'sipanda_test', 'password' => '',
                 'unix_socket' => '', 'charset' => 'utf8mb4', 'collation' => 'utf8mb4_0900_ai_ci',
                 'prefix' => '', 'strict' => true, 'engine' => 'InnoDB',
             ],
@@ -30,13 +30,13 @@ class MySqlApprovalWorkflowTest extends ApprovalWorkflowTest
         $db = DB::connection(static::CONNECTION);
         $info = $db->selectOne('SELECT DATABASE() AS db, CURRENT_USER() AS account, VERSION() AS version, @@foreign_key_checks AS fks');
         $this->assertSame('mysql', $db->getDriverName());
-        $this->assertSame('sipanda_testing', $info->db);
+        $this->assertSame('sipanda_ft02b_testing', $info->db);
         $this->assertSame('sipanda_test@127.0.0.1', $info->account);
         $this->assertStringStartsWith('8.', $info->version);
         $this->assertSame(1, (int) $info->fks);
-        $this->assertSame(10, $db->table('migrations')->count());
+        $this->assertSame(11, $db->table('migrations')->count());
         foreach (['users', 'document_categories', 'documents', 'document_attachments',
-            'approval_histories', 'notifications', 'activity_logs'] as $table) {
+            'approval_histories', 'notifications', 'activity_logs', 'approval_artifacts'] as $table) {
             $this->assertSame(0, $db->table($table)->count(), 'MySQL test schema must be empty: '.$table);
         }
         // Inherited tests roll back every write including database-backed session rows.

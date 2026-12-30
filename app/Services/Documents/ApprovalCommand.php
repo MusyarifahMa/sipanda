@@ -10,6 +10,7 @@ use App\Models\Document;
 use App\Models\InAppNotification;
 use App\Models\User;
 use App\Services\Auth\AccountAccess;
+use App\Services\ApprovalArtifacts\ArtifactRequest;
 use App\Services\Authorization\DocumentAccess;
 use App\Services\Authorization\RelatedAccess;
 use App\Services\Authorization\RoleAccess;
@@ -75,6 +76,9 @@ final class ApprovalCommand
                 'actor_name_snapshot' => $currentActor->name, 'actor_role_snapshot' => AccountAccess::role($currentActor),
                 'metadata_snapshot' => $submission->metadata_snapshot,
             ])->saveOrFail()) { throw new RuntimeException('Decision history save cancelled.'); }
+            if ($action === ApprovalAction::Approve) {
+                ArtifactRequest::register($history, $file);
+            }
             if ($action !== ApprovalAction::Review) {
                 $notification = new InAppNotification;
                 if (! $notification->forceFill([

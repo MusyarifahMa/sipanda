@@ -54,6 +54,7 @@ final class MySqlConcurrentApprovalTest extends TestCase
             $winner->start();
             $this->await(fn () => is_file($directory.'/locked'), $winner, 12);
             $this->assertSame(DocumentStatus::PendingApproval, $doc->fresh()->status, 'Uncommitted approval must be invisible.');
+            $this->assertSame(0, $db->table('approval_artifacts')->count());
             $contender->start();
             $this->await(fn () => is_file($directory.'/contender.cid'), $contender, 12);
             $winnerCid = (int) file_get_contents($directory.'/winner.cid');
@@ -88,6 +89,9 @@ final class MySqlConcurrentApprovalTest extends TestCase
             $this->assertSame(1, $doc->approvalHistories()->whereIn('action', ['approve','reject','request_revision'])->count());
             $decision = $doc->approvalHistories()->where('action', 'approve')->sole();
             $this->assertSame($won['history'], $decision->id);
+            $this->assertSame(1, $db->table('approval_artifacts')->count());
+            $pending = $db->table('approval_artifacts')->where('approval_history_id', $decision->id)->sole();
+            $this->assertSame('pending', $pending->state);
             $this->assertSame($admin->id, $decision->user_id);
             $this->assertSame([$owner->id], $decision->notifications()->pluck('user_id')->all());
             $this->assertSame(1, $db->table('activity_logs')->where('document_id', $doc->id)->where('activity', 'document_approved')->count());
@@ -100,6 +104,7 @@ final class MySqlConcurrentApprovalTest extends TestCase
                 $db->transaction(function () use ($db, $doc, $category, $owner, $admin, $head): void {
                     if ($doc) {
                         $ids = $db->table('approval_histories')->where('document_id', $doc->id)->pluck('id');
+                        $db->table('approval_artifacts')->whereIn('approval_history_id', $ids)->delete();
                         $db->table('notifications')->whereIn('approval_history_id', $ids)->delete();
                         $db->table('activity_logs')->where('document_id', $doc->id)->delete();
                         $db->table('approval_histories')->where('document_id', $doc->id)->delete();

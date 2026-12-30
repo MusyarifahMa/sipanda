@@ -37,6 +37,9 @@
         </x-ui.card>
     @endcan
     @include('documents.decision-actions')
+    @if ($document->status === \App\Enums\DocumentStatus::Approved)
+        @include('documents.approval-artifact')
+    @endif
     <x-ui.card class="space-y-3">
         <h2>Versi berkas yang diajukan</h2>
         @foreach ($versions as $version)

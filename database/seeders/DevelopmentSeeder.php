@@ -6,6 +6,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\ActivityType;
 use App\Models\ActivityLog;
 use App\Models\ApprovalHistory;
+use App\Models\ApprovalArtifact;
 use App\Models\Document;
 use App\Models\DocumentAttachment;
 use App\Models\DocumentCategory;
@@ -33,7 +34,7 @@ class DevelopmentSeeder extends Seeder
                 $disk = Storage::disk('documents');
                 if (User::query()->exists() || DocumentCategory::query()->exists() || Document::query()->exists() ||
                     DocumentAttachment::query()->exists() || ApprovalHistory::query()->exists() ||
-                    InAppNotification::query()->exists() || ActivityLog::query()->exists()) {
+                    InAppNotification::query()->exists() || ActivityLog::query()->exists() || ApprovalArtifact::query()->exists()) {
                     // No mutation on re-run. Fail closed for partial/mixed data.
                     $emails = User::query()->orderBy('email')->pluck('email')->all();
                     $expected = self::EMAILS;
@@ -44,7 +45,7 @@ class DevelopmentSeeder extends Seeder
                     if ($emails !== $expected || $numbers !== $expectedNumbers ||
                         DocumentCategory::count() !== 2 || DocumentAttachment::count() !== 6 ||
                         ApprovalHistory::count() !== 15 || InAppNotification::count() !== 10 ||
-                        ActivityLog::count() !== 26 || User::query()->activeBranchHeads()->count() !== 1) {
+                        ActivityLog::count() !== 26 || ApprovalArtifact::query()->exists() || User::query()->activeBranchHeads()->count() !== 1) {
                         throw new RuntimeException('Non-empty or changed fixture database; no merge or overwrite.');
                     }
                     foreach (DocumentAttachment::all() as $file) {

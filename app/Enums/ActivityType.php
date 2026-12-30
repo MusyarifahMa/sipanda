@@ -21,6 +21,9 @@ enum ActivityType: string
     case CategoryUpdated = 'category_updated';
     case CategoryDeactivated = 'category_deactivated';
     case DocumentReviewed = 'document_reviewed';
+    case ApprovalArtifactReady = 'approval_artifact_ready';
+    case ApprovalArtifactFailed = 'approval_artifact_failed';
+    case ApprovalArtifactRetry = 'approval_artifact_retry';
 
     public function label(): string
     {
@@ -41,6 +44,9 @@ enum ActivityType: string
             self::CategoryCreated => 'Pembuatan kategori',
             self::CategoryUpdated => 'Perubahan kategori',
             self::CategoryDeactivated => 'Penonaktifan kategori',
+            self::ApprovalArtifactReady => 'PDF final dibuat',
+            self::ApprovalArtifactFailed => 'Pembuatan PDF final gagal',
+            self::ApprovalArtifactRetry => 'Pembuatan PDF final dijadwalkan ulang',
             self::DocumentReviewed => 'Pemeriksaan (audit tambahan usulan)',
         };
     }

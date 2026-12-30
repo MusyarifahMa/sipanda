@@ -33,7 +33,10 @@ final class DocumentController
             ->whereIn('id', RelatedAccess::histories($actor)->where('document_id', $id)
                 ->whereIn('action', ['submit','resubmit'])->select('attachment_id'))
             ->orderByDesc('version')->get();
-        return view('documents.show', compact('document', 'history', 'attachment', 'histories', 'versions'));
+        $artifact = $document->status === DocumentStatus::Approved
+            ? RelatedAccess::artifacts($actor)->whereHas('history', fn ($query) => $query->where('document_id', $id)->where('attachment_id', $attachment->id))->first()
+            : null;
+        return view('documents.show', compact('document', 'history', 'attachment', 'histories', 'versions', 'artifact'));
     }
 
     public function upload(Request $request, int $id, DocumentWorkflow $workflow)

@@ -26,9 +26,19 @@ final class FixtureGuard
         if ($db->getDriverName() === 'mysql' &&
             $db->getConfig('host') === '127.0.0.1' &&
             (int) $db->getConfig('port') === 3306 &&
-            $db->selectOne('SELECT DATABASE() AS name')->name === 'sipanda_testing' &&
             $db->selectOne('SELECT CURRENT_USER() AS account')->account === 'sipanda_test@127.0.0.1') {
-            return $db;
+
+            $database = $db->selectOne('SELECT DATABASE() AS name')->name;
+
+            $db03 = $database === 'sipanda_testing';
+
+            $ft02b = app()->environment('testing')
+                && getenv('SIPANDA_MYSQL_INTEGRATION') === '1'
+                && $database === 'sipanda_ft02b_testing';
+
+            if ($db03 || $ft02b) {
+                return $db;
+            }
         }
         throw new RuntimeException('Demo seeder requires isolated sipanda_testing or SQLite testing memory.');
     }

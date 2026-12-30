@@ -3,8 +3,10 @@
 namespace App\Services\Authorization;
 
 use App\Enums\ApprovalAction;
+use App\Enums\DocumentStatus;
 use App\Enums\UserRole;
 use App\Models\ActivityLog;
+use App\Models\ApprovalArtifact;
 use App\Models\ApprovalHistory;
 use App\Models\DocumentAttachment;
 use App\Models\InAppNotification;
@@ -30,6 +32,14 @@ final class RelatedAccess
     public static function histories(User $actor): Builder
     {
         return ApprovalHistory::query()->whereIn('document_id', DocumentAccess::visibleTo($actor)->select('id'));
+    }
+
+    public static function artifacts(User $actor): Builder
+    {
+        $approved = DocumentAccess::visibleTo($actor)->where('status', DocumentStatus::Approved->value)->select('id');
+        return ApprovalArtifact::query()->whereIn('approval_history_id', self::histories($actor)
+            ->where('action', ApprovalAction::Approve->value)->where('new_status', DocumentStatus::Approved->value)
+            ->whereIn('document_id', $approved)->whereIn('attachment_id', self::attachments($actor)->select('id'))->select('id'));
     }
 
     public static function notifications(User $actor): Builder

@@ -34,9 +34,9 @@ class MySqlAuthenticationFoundationTest extends AuthenticationFoundationTest
         $this->assertSame('sipanda_test@127.0.0.1', $info->account);
         $this->assertStringStartsWith('8.', $info->version);
         $this->assertSame(1, (int) $info->fks);
-        $this->assertSame(10, $db->table('migrations')->count());
+        $this->assertSame(11, $db->table('migrations')->count());
         foreach (['users', 'document_categories', 'documents', 'document_attachments',
-            'approval_histories', 'notifications', 'activity_logs'] as $table) {
+            'approval_histories', 'notifications', 'activity_logs', 'approval_artifacts'] as $table) {
             $this->assertSame(0, $db->table($table)->count(), 'MySQL test schema must be empty: '.$table);
         }
         // Inherited tests roll back every write including database-backed session rows.

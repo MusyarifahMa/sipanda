@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Documents\ApprovalController;
+use App\Http\Controllers\Documents\ApprovalArtifactController;
 use App\Http\Controllers\Documents\RevisionController;
 use App\Http\Middleware\EnsureValidSipandaSession;
 use App\Http\Middleware\RequireSecureAuthTransport;
@@ -10,6 +11,12 @@ use App\Http\Middleware\RequireSipandaRole;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([RequireSecureAuthTransport::class, 'auth:web', EnsureValidSipandaSession::class])->group(function (): void {
+    Route::get('approval-verification/{reference}', [ApprovalArtifactController::class, 'verify'])
+        ->where('reference', '[a-f0-9]{48}')->name('approval-artifacts.verify')->block(30, 10);
+    Route::get('approval-artifacts/{reference}/preview', [ApprovalArtifactController::class, 'preview'])
+        ->where('reference', '[a-f0-9]{48}')->name('approval-artifacts.preview')->block(30, 10);
+    Route::get('approval-artifacts/{reference}/download', [ApprovalArtifactController::class, 'download'])
+        ->where('reference', '[a-f0-9]{48}')->name('approval-artifacts.download')->block(30, 10);
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index')->block(30, 10);
     Route::get('documents/{id}', [DocumentController::class, 'show'])->whereNumber('id')->name('documents.show')->block(30, 10);
     Route::get('documents/attachments/{id}/preview', [DocumentController::class, 'preview'])->whereNumber('id')->name('documents.preview')->block(30, 10);

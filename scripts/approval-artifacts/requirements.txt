@@ -1,0 +1,5 @@
+# Local renderer QA dependencies. Use a dedicated Python 3.12/3.13 venv.
+pypdf==6.21.4
+reportlab==4.4.10
+Pillow==13.0.0
+charset-normalizer==3.5.3
