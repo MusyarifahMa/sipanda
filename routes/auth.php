@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RoleDashboardController;
+use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Middleware\RequireSipandaRole;
 use App\Http\Middleware\EnsureValidSipandaSession;
 use App\Http\Middleware\RequireSecureAuthTransport;
@@ -26,5 +27,9 @@ Route::middleware([RequireSecureAuthTransport::class])->group(function (): void 
                 ->block(30, 10)->name('dashboard.'.$role->value);
         }
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->block(30, 10)->name('logout');
+        Route::get('/notifications', [NotificationController::class, 'index'])->block(30, 10)->name('notifications.index');
+        Route::get('/notifications/{id}', [NotificationController::class, 'show'])->whereNumber('id')->block(30, 10)->name('notifications.show');
+        Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereNumber('id')->block(30, 10)->name('notifications.read');
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAll'])->block(30, 10)->name('notifications.read-all');
     });
 });

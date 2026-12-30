@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\User;
 use App\Enums\UserRole;
 use App\Services\Authorization\RoleAccess;
+use App\Models\InAppNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -51,10 +52,25 @@ final class AuthenticatedNavigation
             }
         }
 
+        $notificationCount = InAppNotification::query()->where('user_id', $actor->id)->whereNull('read_at')->count();
+        $notification = null;
+        if (Route::has('notifications.index')) {
+            $notification = [
+                'label' => 'Notifikasi',
+                'icon' => 'bell',
+                'href' => route('notifications.index'),
+                'active' => $request->routeIs('notifications.*'),
+                'count' => $notificationCount,
+            ];
+        }
+
         return [
             'name' => $actor->name,
             'roleLabel' => $role->label(),
             'items' => $items,
+            'notification' => $notification,
+            'notificationCount' => $notificationCount,
+            'notificationUrl' => $notification['href'] ?? null,
             'logoutUrl' => Route::has('logout') ? route('logout') : null,
         ];
     }

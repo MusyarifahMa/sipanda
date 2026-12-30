@@ -20,14 +20,11 @@ final class RoleDashboardController
         return redirect()->route('dashboard.'.$role->value);
     }
 
-    /** Authenticated shell only; business dashboard data is a later milestone. */
     public function show(Request $request): View
     {
         $actor = $request->user('web');
         abort_unless($actor instanceof User, 403);
 
-        return view('auth.session-ready', [
-            'navigation' => \App\Support\AuthenticatedNavigation::make($actor, $request),
-        ]);
+        return app(DashboardController::class)->show($request);
     }
 }
