@@ -10,15 +10,53 @@ use App\Services\Documents\DocumentWorkflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 final class DocumentController
 {
     public function index(Request $request)
     {
         Gate::authorize('viewAny', Document::class);
-        $documents = DocumentAccess::visibleTo($request->user())->where('status', '!=', DocumentStatus::Draft->value)->whereHas('latestSubmittedHistory')
-            ->whereNotNull('submitted_at')->with('latestSubmittedHistory')->latest('last_submitted_at')->orderByDesc('id')->paginate(15);
-        return view('documents.index', compact('documents'));
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::enum(DocumentStatus::class)],
+            'category_id' => ['nullable', 'integer', 'exists:document_categories,id'],
+            'sender' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'sort' => ['nullable', Rule::in(['latest', 'oldest', 'title'])],
+        ]);
+        $query = DocumentAccess::visibleTo($request->user())->where('status', '!=', DocumentStatus::Draft->value)
+            ->whereHas('latestSubmittedHistory')->whereNotNull('submitted_at')->with(['latestSubmittedHistory', 'category', 'owner']);
+        if (filled($data['q'] ?? null)) {
+            $query->where(function ($scope) use ($data): void {
+                $scope->where('title', 'like', '%'.$data['q'].'%')
+                    ->orWhere('document_number', 'like', '%'.$data['q'].'%');
+            });
+        }
+        if (filled($data['status'] ?? null)) {
+            $query->where('status', $data['status']);
+        }
+        if (filled($data['category_id'] ?? null)) {
+            $query->where('category_id', $data['category_id']);
+        }
+        if (filled($data['sender'] ?? null)) {
+            $query->whereHas('owner', fn ($scope) => $scope->where('name', 'like', '%'.$data['sender'].'%'));
+        }
+        if (filled($data['from'] ?? null)) {
+            $query->whereDate('last_submitted_at', '>=', $data['from']);
+        }
+        if (filled($data['to'] ?? null)) {
+            $query->whereDate('last_submitted_at', '<=', $data['to']);
+        }
+        match ($data['sort'] ?? 'latest') {
+            'oldest' => $query->oldest('last_submitted_at')->oldest('id'),
+            'title' => $query->orderBy('title')->orderByDesc('id'),
+            default => $query->latest('last_submitted_at')->orderByDesc('id'),
+        };
+        $documents = $query->paginate(15)->withQueryString();
+        $categories = \App\Models\DocumentCategory::query()->orderBy('name')->get(['id', 'name']);
+        return view('documents.index', compact('documents', 'categories'));
     }
 
     public function show(Request $request, int $id)

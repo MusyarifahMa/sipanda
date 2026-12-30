@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Documents\DocumentController;
 use App\Http\Controllers\Documents\ApprovalController;
 use App\Http\Controllers\Documents\ApprovalArtifactController;
+use App\Http\Controllers\Documents\ReportController;
 use App\Http\Controllers\Documents\RevisionController;
 use App\Http\Middleware\EnsureValidSipandaSession;
 use App\Http\Middleware\RequireSecureAuthTransport;
@@ -18,6 +19,8 @@ Route::middleware([RequireSecureAuthTransport::class, 'auth:web', EnsureValidSip
     Route::get('approval-artifacts/{reference}/download', [ApprovalArtifactController::class, 'download'])
         ->where('reference', '[a-f0-9]{48}')->name('approval-artifacts.download')->block(30, 10);
     Route::get('documents', [DocumentController::class, 'index'])->name('documents.index')->block(30, 10);
+    Route::get('documents/reports', [ReportController::class, 'index'])->name('documents.reports')->block(30, 10);
+    Route::get('documents/reports/export', [ReportController::class, 'export'])->name('documents.reports.export')->block(30, 10);
     Route::get('documents/{id}', [DocumentController::class, 'show'])->whereNumber('id')->name('documents.show')->block(30, 10);
     Route::get('documents/attachments/{id}/preview', [DocumentController::class, 'preview'])->whereNumber('id')->name('documents.preview')->block(30, 10);
     Route::get('documents/attachments/{id}/download', [DocumentController::class, 'download'])->whereNumber('id')->name('documents.download')->block(30, 10);

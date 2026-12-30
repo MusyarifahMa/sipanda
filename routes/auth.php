@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RoleDashboardController;
+use App\Http\Controllers\Management\ActivityLogController;
 use App\Http\Controllers\Notifications\NotificationController;
 use App\Http\Middleware\RequireSipandaRole;
 use App\Http\Middleware\EnsureValidSipandaSession;
@@ -31,5 +32,6 @@ Route::middleware([RequireSecureAuthTransport::class])->group(function (): void 
         Route::get('/notifications/{id}', [NotificationController::class, 'show'])->whereNumber('id')->block(30, 10)->name('notifications.show');
         Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereNumber('id')->block(30, 10)->name('notifications.read');
         Route::post('/notifications/read-all', [NotificationController::class, 'markAll'])->block(30, 10)->name('notifications.read-all');
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])->block(30, 10)->name('activity-logs.index');
     });
 });
