@@ -372,7 +372,7 @@ class AuthenticationFoundationTest extends TestCase
                 ->assertSee('name="_token"', false)
                 ->assertDontSee('/ui-preview/', false)
                 ->assertDontSee('data-sipanda-preview-search', false)
-                ->assertDontSee('aria-label="Notifikasi', false)
+                ->assertSee('aria-label="Notifikasi', false)
                 ->assertDontSee('Pengaturan Akun');
             if ($role === UserRole::Pengirim) {
                 $page->assertDontSee('Persetujuan Dokumen')->assertDontSee(route('approvals.index'), false);
